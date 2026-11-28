@@ -1,36 +1,20 @@
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <cstdlib>
-#include <ctime>
-using namespace std;
-
-const int HASH_SIZE = 101;
-const int HEAP_SIZE = 300;
-const int MAX_V = 20;
-
-// ============================================================
-//  SMALL HELPER FUNCTIONS
-// ============================================================
+//Helper Functions
 string toLower(string s) {
     for (int i = 0; i < (int)s.size(); i++)
         if (s[i] >= 'A' && s[i] <= 'Z') s[i] = s[i] + 32;
     return s;
 }
-
 string toUpper(string s) {
     for (int i = 0; i < (int)s.size(); i++)
         if (s[i] >= 'a' && s[i] <= 'z') s[i] = s[i] - 32;
     return s;
 }
-
 string trim(const string& s) {
     int a = 0, b = (int)s.size() - 1;
     while (a <= b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n')) a++;
     while (b >= a && (s[b] == ' ' || s[b] == '\t' || s[b] == '\r' || s[b] == '\n')) b--;
     return s.substr(a, b - a + 1);
 }
-
 bool parseInt(const string& s, int& out) {
     string t = trim(s);
     if (t.empty() || t.size() > 9) return false;
@@ -49,7 +33,6 @@ bool parseInt(const string& s, int& out) {
     out = negative ? -value : value;
     return true;
 }
-
 string readLine(const string& prompt) {
     cout << prompt;
     string s;
@@ -59,7 +42,6 @@ string readLine(const string& prompt) {
     }
     return trim(s);
 }
-
 int splitWords(const string& text, string words[], int maxWords) {
     int n = 0;
     string cur = "";
@@ -75,13 +57,11 @@ int splitWords(const string& text, string words[], int maxWords) {
     }
     return n;
 }
-
-string pretty(string s) {
+string pretty(string s) { // replace _ with " "
     for (int i = 0; i < (int)s.size(); i++)
         if (s[i] == '_') s[i] = ' ';
     return s;
 }
-
 const int BOX_WIDTH = 76;
 
 void borderLine() { cout << "+" << string(BOX_WIDTH, '=') << "+\n"; }
@@ -95,8 +75,13 @@ void boxLine(string text) {
 }
 
 string priorityName(int p) {
-    const char* names[] = { "", "WAR", "HIJACK", "CYBER", "MISSING", "FUEL",
-                           "MEDICAL", "WEATHER", "MECHANICAL", "NORMAL" };
+    const char* names[] = {
+    "", "WAR",
+    "HIJACK", "CYBER",
+    "MISSING", "FUEL",
+    "MEDICAL", "WEATHER",
+    "MECHANICAL", "NORMAL"
+    };
     if (p < 1 || p > 9) return "UNKNOWN";
     return names[p];
 }
@@ -107,9 +92,8 @@ int windowFor(int p) {
     return w[p];
 }
 
-// ============================================================
-//  MODULE 10 (PART 1): Engine Setup, Loaders & Tick Simulation
-// ============================================================
+//  Module 10 (PART 1): Engine Setup, Loaders & Tick Simulation
+
 struct Event { int tick; string kind, name, type, airline, sector, runway; int fuel, pax; };
 struct CyberAlert { string group; int sector; int startTick; bool active; int stage; int cutA, cutB, cutW; };
 struct MissingFlight { string name; int lastSector; int window; int threshold; int spawnTick; bool active; };
@@ -145,7 +129,8 @@ public:
     bool gameOver, towerDegraded, fullScreen;
     string result, failCause;
 
-    GameEngine() : radar(&graph), router(&graph), mst(&graph) {
+    GameEngine() : radar(&graph), router(&graph), mst(&graph)
+    {
         eventCount = cyberCount = missingCount = menuCount = 0;
         tick = 1; actionsLeft = 2;
         maxTicks = 30; startCred = 100; maxCred = 200;
@@ -156,12 +141,18 @@ public:
         result = "LOSE"; failCause = "";
     }
 
-    // ---------------- loading files ----------------
-    void loadRules(const string& filename) {
+    // loading all files
+    void loadRules(const string& filename)
+    {
         ifstream in(filename.c_str());
-        if (!in.is_open()) { cout << "rules.txt missing - using default rules.\n"; return; }
+        if (!in.is_open())
+        {
+            cout << "rules.txt missing - using default rules.\n";
+            return;
+        }
         string line;
-        while (getline(in, line)) {
+        while (getline(in, line))
+        {
             line = trim(line);
             if (line.empty() || line[0] == '#') continue;
             size_t eq = line.find('=');
@@ -180,7 +171,6 @@ public:
         if (maxCred < startCred) maxCred = startCred;
         credibility = startCred;
     }
-
     bool loadAirspace(const string& filename) {
         ifstream in(filename.c_str());
         if (!in.is_open()) { cout << "Cannot open " << filename << "\n"; return false; }
@@ -195,7 +185,6 @@ public:
         }
         return graph.getSectorCount() > 0;
     }
-
     void loadCrew(const string& filename) {
         ifstream in(filename.c_str());
         if (!in.is_open()) { cout << "crew.txt missing - no crew loaded.\n"; return; }
@@ -208,7 +197,6 @@ public:
             reg.addCrew(w[0], w[1], w[2], w[3]);
         }
     }
-
     void loadFlights(const string& filename) {
         ifstream in(filename.c_str());
         if (!in.is_open()) { cout << "flights.txt missing - no starting flights.\n"; return; }
@@ -231,7 +219,6 @@ public:
             registerFlight(f);
         }
     }
-
     void loadScenario(const string& filename) {
         ifstream in(filename.c_str());
         if (!in.is_open()) { cout << "scenario.txt missing - no events will spawn.\n"; return; }
@@ -250,7 +237,6 @@ public:
             events[eventCount++] = e;
         }
     }
-
     void loadMenu(const string& filename) {
         ifstream in(filename.c_str());
         string line;
@@ -259,16 +245,22 @@ public:
         if (menuCount == 0) menuLines[menuCount++] = "(gamemenu.txt missing) choose options 1 to 24";
     }
 
-    // ---------------- creating & syncing flights ----------------
+    //creating & syncing flights
     Flight* makeFlight(const string& call, const string& type, const string& airline,
-        const string& from, const string& to, int pax, int fuel,
+        const string& from, const string& to, int totalPassengers, int fuel,
         const string& sector, const string& runway, int priority) {
         Flight* f = new Flight;
-        f->callsign = call; f->aircraftType = type; f->airline = airline;
-        f->origin = from; f->destination = to;
-        f->passengerCount = pax; f->fuelRemaining = fuel;
-        f->currentSector = sector; f->assignedRunway = runway;
-        f->priorityLevel = priority; f->arrivalTick = tick;
+        f->callsign = call;
+        f->aircraftType = type;
+        f->airline = airline;
+        f->origin = from;
+        f->destination = to;
+        f->passengerCount = totalPassengers;
+        f->fuelRemaining = fuel;
+        f->currentSector = sector;
+        f->assignedRunway = runway;
+        f->priorityLevel = priority;
+        f->arrivalTick = tick;
         f->deadline = tick + windowFor(priority);
         if (priority == 2) {
             const char* names[3] = { "Dart Jet (Political motive)", "Overflow Jet (Criminal motive)", "Dangling Jet (Unknown motive)" };
@@ -278,7 +270,7 @@ public:
             f->deadline = tick + win[k];
         }
         else if (priority == 1) {
-            f->threat = "NullAir hostile aircraft";
+            f->threat = "Null Air hostile aircraft";
         }
         return f;
     }
@@ -308,38 +300,35 @@ public:
         avl.remove(f->callsign);
     }
 
-    // ---------------- credibility & alerts ----------------
+    //credibility & alerts
     void lose(const string& cause) {
         if (gameOver) return;
         gameOver = true;
         result = "LOSE";
         failCause = cause;
     }
-
     void addCred(int amount) {
         credibility += amount;
         if (credibility > maxCred) credibility = maxCred;
         if (credibility < 0) credibility = 0;
         cout << "  Credibility " << (amount >= 0 ? "+" : "") << amount << " -> " << credibility << "\n";
-        if (credibility <= 0) lose("Credibility reached zero");
+        if (credibility <= 0) {
+            lose("Credibility reached zero");
+        }
     }
-
     void wrongCommand(const string& message) {
         int penalty = towerDegraded ? 10 : 5;
         cout << "  [WRONG COMMAND] " << message << "\n";
         addCred(-penalty);
     }
-
     string randomSector() {
         const char* s[5] = { "AirSegment", "SyntaxSector", "CacheFly", "AlphaTree", "ControlTower" };
         return s[rand() % 5];
     }
-
     string randomRunway() {
         const char* r[4] = { "Runway12", "Runway04", "Runway17", "Runway09" };
         return r[rand() % 4];
     }
-
     void addCyberAlert(const string& group, int sector) {
         if (cyberCount >= 20) return;
         CyberAlert& a = cyber[cyberCount++];
@@ -355,12 +344,15 @@ public:
         boxLine("If not countered: 1 corridor disabled.");
         borderLine();
     }
-
     void addMissingFlight(const string& name, int sector, int window, int threshold) {
         if (missingCount >= 20) return;
         MissingFlight& m = missing[missingCount++];
-        m.name = name; m.lastSector = sector; m.window = window;
-        m.threshold = threshold; m.spawnTick = tick; m.active = true;
+        m.name = name;
+        m.lastSector = sector;
+        m.window = window;
+        m.threshold = threshold;
+        m.spawnTick = tick;
+        m.active = true;
         borderLine();
         boxLine("*** MISSING FLIGHT ***");
         boxLine(name + " lost radar contact over " + graph.names[sector] + ".");
@@ -370,13 +362,11 @@ public:
         boxLine("Credibility threshold: " + to_string(threshold) + "  (current: " + to_string(credibility) + ")");
         borderLine();
     }
-
     void recomputeTower() {
         towerDegraded = false;
         for (int i = 0; i < cyberCount; i++)
             if (cyber[i].active && cyber[i].stage >= 2) towerDegraded = true;
     }
-
     int kindToPriority(const string& k) {
         if (k == "NORMAL") return 9;
         if (k == "FUEL") return 5;
@@ -427,7 +417,6 @@ public:
         boxLine("WINDOW:   " + win);
         borderLine();
     }
-
     void spawnEvent(const Event& e) {
         string sectorName = e.sector;
         if (toLower(sectorName) == "random") sectorName = randomSector();
@@ -448,10 +437,10 @@ public:
 
     void spawnEventsForTick() {
         for (int i = 0; i < eventCount; i++)
-            if (events[i].tick == tick) spawnEvent(events[i]);
+            if (events[i].tick == tick) spawnEvent(events[i]); // this event tick = game tick
     }
 
-    // ---------------- landing / crash / tick simulation ----------------
+    //landing , crash , tick simulation
     void landFlight(Flight* f) {
         cout << "  " << f->callsign << " reached " << f->assignedRunway << ". LANDED.\n";
         cout << "  " << f->callsign << " landed safely.\n";
@@ -488,7 +477,9 @@ public:
             hijacks++;
             lose("Hijack of " + f->callsign + " succeeded");
             break;
-        case 5: case 7: case 8:
+        case 5:
+        case 7:
+        case 8:
             cout << "  " << f->callsign << " ran out of time (" << priorityName(f->priorityLevel) << ").\n";
             crashFlight(f);
             break;
@@ -507,25 +498,26 @@ public:
         }
     }
 
-    void simulate() {
+    void simulate() { //main
         cout << "\n--- Simulation advance ---\n";
         tick++;
         reg.updateAllFlights();
 
+        // Tick and fuel updates
         Flight* f = reg.head;
         while (f && !gameOver) {
             Flight* nxt = f->next;
             if (f->status == 4) {
                 removeFromAll(f);
             }
-            else if (f->status == 1) {
+            else if (f->status == 1) { // mov flights
                 f->travelLeft--;
                 if (f->travelLeft <= 0) landFlight(f);
                 else if (f->fuelRemaining <= 0) crashFlight(f);
                 else cout << "  " << f->callsign << " en route to " << f->assignedRunway
                     << " (" << f->travelLeft << " tick(s) left, fuel " << f->fuelRemaining << ")\n";
             }
-            else if (f->status == 0) {
+            else if (f->status == 0) { //deadlines 
                 if (f->fuelRemaining <= 0) crashFlight(f);
                 else if (f->fuelRemaining <= 3 && f->priorityLevel >= 3)
                     cout << "  WARNING: " << f->callsign << " fuel is only " << f->fuelRemaining << "!\n";
@@ -540,7 +532,7 @@ public:
             f = nxt;
         }
 
-        for (int i = 0; i < missingCount && !gameOver; i++)
+        for (int i = 0; i < missingCount && !gameOver; i++) // missing flight search window
             if (missing[i].active && tick >= missing[i].spawnTick + missing[i].window) {
                 missing[i].active = false;
                 cout << "  *** " << missing[i].name << " breached the RESTRICTED ZONE! Hijack-style alarm! ***\n";
@@ -548,7 +540,7 @@ public:
                 lose("Restricted Zone breach by missing flight " + missing[i].name);
             }
 
-        for (int i = 0; i < cyberCount && !gameOver; i++) {
+        for (int i = 0; i < cyberCount && !gameOver; i++) { // cyber attack conditions
             CyberAlert& a = cyber[i];
             if (!a.active) continue;
             int age = tick - a.startTick;
@@ -586,11 +578,15 @@ public:
             if (pick == nullptr) pick = e;
             if (!graph.isRunway(e->to)) { pick = e; break; }
         }
-        if (pick == nullptr) { cout << "  Cyber alert: no corridor left to disable.\n"; return; }
-        a.cutA = a.sector; a.cutB = pick->to; a.cutW = pick->weight;
-        cout << "  Cyber alert not countered: corridor " << graph.names[a.cutA] << " <-> "
-            << graph.names[a.cutB] << " DISABLED!\n";
-        graph.removeCorridor(a.cutA, a.cutB);
+        if (pick == nullptr) {
+            cout << "  Cyber alert: no corridor left to disable.\n";
+            return;
+        }
+        a.cutA = a.sector;
+        a.cutB = pick->to;
+        a.cutW = pick->weight;
+        cout << "  Cyber alert not countered: corridor " << graph.names[a.cutA] << " <-> " << graph.names[a.cutB] << " DISABLED!\n";
+        graph.removeCorridor(a.cutA, a.cutB);// can undo
     }
 
     void endTurn() {
