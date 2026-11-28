@@ -57,7 +57,7 @@ int splitWords(const string& text, string words[], int maxWords) {
     }
     return n;
 }
-string pretty(string s) { // replace _ with " "
+string pretty(string s) { // replace _ with " " 
     for (int i = 0; i < (int)s.size(); i++)
         if (s[i] == '_') s[i] = ' ';
     return s;
@@ -141,7 +141,7 @@ public:
         result = "LOSE"; failCause = "";
     }
 
-    // loading all files
+    // loading all the files
     void loadRules(const string& filename)
     {
         ifstream in(filename.c_str());
